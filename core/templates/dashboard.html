@@ -1,0 +1,98 @@
+{% extends 'dashboard_base.html' %}
+
+{% block content %}
+
+<style>
+    .search-box {
+        background: white;
+        padding: 15px;
+        border-radius: 10px;
+        margin-top: 20px;
+    }
+
+    .card-hover {
+        transition: 0.3s;
+    }
+
+    .card-hover:hover {
+        transform: scale(1.03);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+    }
+</style>
+
+<div class="container mt-4">
+
+    <div class="search-box shadow-sm d-flex justify-content-between flex-wrap gap-2">
+
+        <form method="GET" class="d-flex gap-2">
+            <input type="text" name="search" class="form-control" placeholder="Search dataset...">
+            <button class="btn btn-primary">Search</button>
+        </form>
+
+        <form method="GET">
+            <select name="sort" class="form-select" onchange="this.form.submit()">
+                <option value="">Sort By</option>
+                <option value="label">Label</option>
+                <option value="category">Category</option>
+                <option value="year">Year</option>
+            </select>
+        </form>
+
+    </div>
+
+    <div class="row mt-4">
+
+        {% for item in page_obj %}
+
+        <div class="col-md-3 mb-4">
+
+            <div class="card card-hover h-100 shadow-sm">
+
+                <img src="{{ item.image_url }}" class="card-img-top"
+                     style="height:200px; object-fit:cover;">
+
+                <div class="card-body">
+
+                    <h6 class="fw-bold">{{ item.label }}</h6>
+
+                    <p class="mb-1"><strong>Category:</strong> {{ item.category }}</p>
+                    <p class="mb-1"><strong>Gender:</strong> {{ item.gender }}</p>
+                    <p class="mb-1"><strong>Year:</strong> {{ item.year }}</p>
+
+                    <span class="badge bg-primary">
+                        {{ item.dataset_split }}
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <div class="d-flex justify-content-center mt-3">
+
+        {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}" class="btn btn-secondary me-2">
+                Previous
+            </a>
+        {% endif %}
+
+        <span class="mx-2 align-self-center">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}" class="btn btn-primary ms-2">
+                Next
+            </a>
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}
