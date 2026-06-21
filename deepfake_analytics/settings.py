@@ -25,7 +25,11 @@ SECRET_KEY = 'django-insecure-1^+hzh%csuc+e%=n4u-zb*o6bi0cjoa4+31%zj&+f!&c3ens+c
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    "deepfakeanalysis.up.railway.app",
+    "localhost",
+    "127.0.0.1",
+]
 
 
 # Application definition
@@ -48,6 +52,10 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://deepfakeanalysis.up.railway.app",
 ]
 
 ROOT_URLCONF = 'deepfake_analytics.urls'
