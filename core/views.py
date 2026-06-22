@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
@@ -30,15 +31,18 @@ def register(request):
             email = form.cleaned_data['email']
             password = form.cleaned_data['password']
 
-            username = email
+            if User.objects.filter(email=email).exists():
+                messages.error(request, "Email already exists. Please login.")
+                return render(request, 'register.html', {'form': form})
 
             User.objects.create_user(
                 username=email,
                 email=email,
-                password=password,
-                first_name=full_name    
+                password=password,      
+                first_name=full_name
             )
 
+            messages.success(request, "Account created successfully.")
             return redirect('login')
 
     else:
@@ -131,76 +135,94 @@ def update_profile(request):
         'form': form
     })
 
+from django.shortcuts import render
+from .models import DeepfakeDataset
+import plotly.express as px
+import plotly.io as pio
+
+
 def graphs_view(request):
 
     data = DeepfakeDataset.objects.all()
 
-    real_fake = data.values('label')
-    real_count = data.filter(label="real").count()
-    fake_count = data.filter(label="fake").count()
+    labels = []
+    counts = []
+
+    for item in data.values('label').distinct():
+        label = item['label']
+        labels.append(label)
+        counts.append(data.filter(label=label).count())
 
     fig1 = px.bar(
-        x=["Real", "Fake"],
-        y=[real_count, fake_count],
-        title="Real vs Fake Distribution"
+        x=labels,
+        y=counts,
+        title="Real vs Fake Distribution",
+        labels={'x': 'Label', 'y': 'Count'}
     )
 
     real_fake_graph = pio.to_html(fig1, full_html=False)
 
-    age_data = data.values('age_group')
-
     age_labels = []
     age_counts = []
 
-    for a in set([x['age_group'] for x in age_data]):
-        age_labels.append(a)
-        age_counts.append(data.filter(age_group=a).count())
+    for item in data.values('age_group').distinct():
+        age = item['age_group']
+        age_labels.append(age)
+        age_counts.append(data.filter(age_group=age).count())
 
     fig2 = px.pie(
         names=age_labels,
         values=age_counts,
-        title="Age Distribution"
+        title="Age Group Distribution"
     )
 
     age_graph = pio.to_html(fig2, full_html=False)
 
-    genders = ["male", "female"]
-    gender_counts = [
-        data.filter(gender="male").count(),
-        data.filter(gender="female").count()
-    ]
+    gender_labels = []
+    gender_counts = []
+
+    for item in data.values('gender').distinct():
+        gender = item['gender']
+        gender_labels.append(gender)
+        gender_counts.append(data.filter(gender=gender).count())
 
     fig3 = px.bar(
-        x=genders,
+        x=gender_labels,
         y=gender_counts,
-        title="Gender Distribution"
+        title="Gender Distribution",
+        labels={'x': 'Gender', 'y': 'Count'}
     )
 
     gender_graph = pio.to_html(fig3, full_html=False)
 
-    methods = data.values('fake_method')
-
     method_labels = []
     method_counts = []
 
-    for m in set([x['fake_method'] for x in methods]):
-        method_labels.append(m)
-        method_counts.append(data.filter(fake_method=m).count())
+    for item in data.values('fake_method').distinct():
+        method = item['fake_method']
+        method_labels.append(method)
+        method_counts.append(data.filter(fake_method=method).count())
 
     fig4 = px.bar(
         x=method_labels,
         y=method_counts,
-        title="Fake Detection Methods Comparison"
+        title="Fake Method Distribution",
+        labels={'x': 'Method', 'y': 'Count'}
     )
 
     method_graph = pio.to_html(fig4, full_html=False)
 
-    return render(request, 'graphs.html', {
-        "real_fake_graph": real_fake_graph,
-        "age_graph": age_graph,
-        "gender_graph": gender_graph,
-        "method_graph": method_graph
-    })
+    return render(
+        request,
+        'graphs.html',
+        {
+            'real_fake_graph': real_fake_graph,
+            'age_graph': age_graph,
+            'gender_graph': gender_graph,
+            'method_graph': method_graph,
+            'total_records': data.count()
+        }
+    )
 
 @login_required
 def reports_view(request):
@@ -215,46 +237,76 @@ def download_report(request):
     styles = getSampleStyleSheet()
 
     elements = []
-
+    
     title = Paragraph("Deepfake Analytics System - Dataset Report", styles['Title'])
     elements.append(title)
     elements.append(Spacer(1, 20))
 
-    total = DeepfakeDataset.objects.count()
-    real = DeepfakeDataset.objects.filter(label="real").count()
-    fake = DeepfakeDataset.objects.filter(label="fake").count()
+    
+    qs = DeepfakeDataset.objects.all()
+
+    total = qs.count()
+    real = qs.filter(label__iexact="real").count()
+    fake = qs.filter(label__iexact="fake").count()
 
     elements.append(Paragraph(f"Total Records: {total}", styles['Normal']))
     elements.append(Paragraph(f"Real Images: {real}", styles['Normal']))
     elements.append(Paragraph(f"Fake Images: {fake}", styles['Normal']))
     elements.append(Spacer(1, 15))
 
+
     elements.append(Paragraph("Category Breakdown:", styles['Heading2']))
 
-    categories = DeepfakeDataset.objects.values_list('category', flat=True).distinct()
+    categories = qs.values_list('category', flat=True).distinct()
 
     for c in categories:
-        count = DeepfakeDataset.objects.filter(category=c).count()
-        elements.append(Paragraph(f"{c}: {count}", styles['Normal']))
+        if c:
+            count = qs.filter(category=c).count()
+            elements.append(Paragraph(f"{c}: {count}", styles['Normal']))
 
     elements.append(Spacer(1, 15))
 
-    male = DeepfakeDataset.objects.filter(gender="male").count()
-    female = DeepfakeDataset.objects.filter(gender="female").count()
 
     elements.append(Paragraph("Gender Distribution:", styles['Heading2']))
+
+    male = qs.filter(gender__iexact="male").count()
+    female = qs.filter(gender__iexact="female").count()
+
     elements.append(Paragraph(f"Male: {male}", styles['Normal']))
     elements.append(Paragraph(f"Female: {female}", styles['Normal']))
 
+
+    other_genders = qs.values_list('gender', flat=True).distinct()
+
+    for g in other_genders:
+        if g and g.lower() not in ["male", "female"]:
+            count = qs.filter(gender=g).count()
+            elements.append(Paragraph(f"{g}: {count}", styles['Normal']))
+
     elements.append(Spacer(1, 15))
+
 
     elements.append(Paragraph("Fake Methods Used:", styles['Heading2']))
 
-    methods = DeepfakeDataset.objects.values_list('fake_method', flat=True).distinct()
+    methods = qs.values_list('fake_method', flat=True).distinct()
 
     for m in methods:
-        count = DeepfakeDataset.objects.filter(fake_method=m).count()
-        elements.append(Paragraph(f"{m}: {count}", styles['Normal']))
+        if m:
+            count = qs.filter(fake_method=m).count()
+            elements.append(Paragraph(f"{m}: {count}", styles['Normal']))
+
+    elements.append(Spacer(1, 15))
+
+    
+    elements.append(Paragraph("Age Group Distribution:", styles['Heading2']))
+
+    ages = qs.values_list('age_group', flat=True).distinct()
+
+    for a in ages:
+        if a:
+            count = qs.filter(age_group=a).count()
+            elements.append(Paragraph(f"{a}: {count}", styles['Normal']))
+
 
     doc.build(elements)
 
