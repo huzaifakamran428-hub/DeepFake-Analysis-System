@@ -30,13 +30,12 @@ ALLOWED_HOSTS = [
 SECRET_KEY = 'django-insecure-1^+hzh%csuc+e%=n4u-zb*o6bi0cjoa4+31%zj&+f!&c3ens+c'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
-ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+
 CSRF_TRUSTED_ORIGINS = [
-    origin for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if origin
+    'https://deepfakeanalysis.up.railway.app',
 ]
-
 
 # Application definition
 
